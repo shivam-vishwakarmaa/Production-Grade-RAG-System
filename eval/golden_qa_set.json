@@ -1,0 +1,82 @@
+[
+    {
+        "question": "What is FastAPI?",
+        "expected_answer": "FastAPI is a modern, fast (high-performance), web framework for building APIs with Python based on standard Python type hints."
+    },
+    {
+        "question": "How do you declare a path parameter in FastAPI?",
+        "expected_answer": "You can declare path parameters or variables with the same syntax used by Python format strings, for example: `@app.get('/items/{item_id}')`."
+    },
+    {
+        "question": "How does FastAPI validate data?",
+        "expected_answer": "FastAPI uses Pydantic for data validation based on Python type hints."
+    },
+    {
+        "question": "What is the command to run a FastAPI application using Uvicorn?",
+        "expected_answer": "The command is `uvicorn main:app --reload`."
+    },
+    {
+        "question": "How do you define a query parameter?",
+        "expected_answer": "When you declare other function parameters that are not part of the path parameters, they are automatically interpreted as query parameters."
+    },
+    {
+        "question": "How can you make a query parameter optional?",
+        "expected_answer": "By setting the default value to `None` or using `Optional` from typing, e.g., `q: str | None = None`."
+    },
+    {
+        "question": "What is a request body in FastAPI?",
+        "expected_answer": "A request body is data sent by the client to your API. You declare it using Pydantic models."
+    },
+    {
+        "question": "How do you define a Pydantic model for a request body?",
+        "expected_answer": "You inherit from `BaseModel` and declare the attributes as class attributes with type hints."
+    },
+    {
+        "question": "How does FastAPI generate interactive API documentation?",
+        "expected_answer": "FastAPI automatically generates interactive API documentation using Swagger UI and ReDoc, based on the OpenAPI standard."
+    },
+    {
+        "question": "How can you validate numeric path parameters?",
+        "expected_answer": "You can use `Path` from `fastapi` and set parameters like `ge` (greater than or equal) or `le` (less than or equal)."
+    },
+    {
+        "question": "What is Dependency Injection in FastAPI?",
+        "expected_answer": "Dependency Injection is a pattern where the framework provides the necessary components or 'dependencies' to a path operation function when it is called. You use `Depends` to declare them."
+    },
+    {
+        "question": "How do you declare a dependency in FastAPI?",
+        "expected_answer": "You create a function (or callable) and then use `Depends(your_function)` in your path operation function's parameters."
+    },
+    {
+        "question": "Can dependencies yield values instead of returning them?",
+        "expected_answer": "Yes, FastAPI supports dependencies that perform extra steps after finishing by using `yield`."
+    },
+    {
+        "question": "How do you handle background tasks in FastAPI?",
+        "expected_answer": "You can import `BackgroundTasks` from `fastapi`, add it as a parameter in your path operation, and then use `background_tasks.add_task()`."
+    },
+    {
+        "question": "What does the APIRouter do?",
+        "expected_answer": "APIRouter is used to organize your application into multiple files or modules, allowing you to group path operations."
+    },
+    {
+        "question": "How do you handle HTTP exceptions in FastAPI?",
+        "expected_answer": "You can raise an `HTTPException` from `fastapi` with a specific status code and detail message."
+    },
+    {
+        "question": "How do you access the request object directly?",
+        "expected_answer": "You can declare a parameter of type `Request` (from `fastapi`) in your path operation function."
+    },
+    {
+        "question": "How can you test a FastAPI application?",
+        "expected_answer": "You can use `TestClient` from `fastapi.testclient` which is based on the `httpx` library."
+    },
+    {
+        "question": "What is the role of CORS in FastAPI and how is it configured?",
+        "expected_answer": "CORS (Cross-Origin Resource Sharing) is configured using the `CORSMiddleware` to allow requests from different origins."
+    },
+    {
+        "question": "Does FastAPI support WebSockets?",
+        "expected_answer": "Yes, FastAPI has first-class support for WebSockets, allowing you to define WebSocket routes using `@app.websocket()`."
+    }
+]
