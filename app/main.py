@@ -4,8 +4,10 @@ from app.config import settings
 from app.ingestion.embed_and_store import embed_and_store
 from app.db.client import get_db_pool
 from app.generation.generator import generate_answer
+from app.telemetry import setup_telemetry
 
 app = FastAPI(title="Production RAG System")
+setup_telemetry(app)
 
 class IngestRequest(BaseModel):
     strategy: str = "structure_aware"
