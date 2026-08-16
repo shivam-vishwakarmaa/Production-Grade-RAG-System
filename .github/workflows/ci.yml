@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build_and_test:
+    runs-on: ubuntu-latest
+    
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rag
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+        
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        
+    - name: Initialize DB schema
+      run: |
+        export PGPASSWORD=postgres
+        psql -h localhost -U postgres -d rag -f app/db/schema.sql
+        
+    - name: Run Unit Tests
+      run: pytest test/unit/
+      
+    - name: Run Integration Tests
+      run: pytest test/integration/
+      
+    - name: Run DeepEval Quality Gate
+      env:
+        LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        OPENAI_API_KEY: ${{ secrets.LLM_API_KEY }}
+      run: |
+        if [ -z "$LLM_API_KEY" ]; then
+          echo "ERROR: LLM_API_KEY secret is not set! Failing CI to prevent skipping the quality gate."
+          exit 1
+        fi
+        pytest test/eval/test_rag_regression.py
+
+    - name: Build Docker Image
+      run: docker build -t rag-assistant:latest .
