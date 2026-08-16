@@ -1,4 +1,4 @@
-from app.ingestion.chunking import fixed_size_chunk
+from app.ingestion.chunking import fixed_size_chunk, structure_aware_chunk
 
 def test_fixed_size_chunk():
     text = " ".join([f"word{i}" for i in range(100)])
@@ -19,3 +19,22 @@ def test_fixed_size_chunk():
     chunk0_words = chunks[0].content.split()
     chunk1_words = chunks[1].content.split()
     assert chunk0_words[-10:] == chunk1_words[:10]
+
+def test_structure_aware_chunk():
+    text = """
+Introduction to the doc.
+
+# Section 1
+This is section 1.
+
+## Section 1.1
+This is subsection.
+"""
+    chunks = structure_aware_chunk(text, source_path="test.md", max_chunk_size=40, overlap=10)
+    
+    assert len(chunks) == 3
+    assert chunks[0].section_title == "Introduction"
+    assert chunks[1].section_title == "Section 1"
+    assert chunks[2].section_title == "Section 1.1"
+    
+    assert all(c.strategy == "structure_aware" for c in chunks)
