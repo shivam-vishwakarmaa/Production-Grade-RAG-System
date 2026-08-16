@@ -1,8 +1,29 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, BackgroundTasks
+from pydantic import BaseModel
 from app.config import settings
+from app.ingestion.embed_and_store import embed_and_store
+from app.db.client import get_db_pool
 
 app = FastAPI(title="Production RAG System")
 
+class IngestRequest(BaseModel):
+    strategy: str = "structure_aware"
+
+@app.post("/ingest")
+async def ingest_docs(request: IngestRequest):
+    # Using background task for a long-running ingest
+    result = await embed_and_store(strategy=request.strategy)
+    return {"message": "Ingestion completed", "details": result}
+
 @app.get("/health")
 async def health():
-    return {"status": "ok"}
+    pool = await get_db_pool()
+    try:
+        async with pool.acquire() as conn:
+            # Check DB connectivity and table state
+            count = await conn.fetchval("SELECT COUNT(*) FROM documents")
+            return {"status": "ok", "document_count": count}
+    except Exception as e:
+        return {"status": "error", "detail": str(e)}
+    finally:
+        await pool.close()
