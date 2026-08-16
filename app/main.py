@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from app.config import settings
 from app.ingestion.embed_and_store import embed_and_store
 from app.db.client import get_db_pool
+from app.generation.generator import generate_answer
 
 app = FastAPI(title="Production RAG System")
 
@@ -14,6 +15,14 @@ async def ingest_docs(request: IngestRequest):
     # Using background task for a long-running ingest
     result = await embed_and_store(strategy=request.strategy)
     return {"message": "Ingestion completed", "details": result}
+
+class QueryRequest(BaseModel):
+    question: str
+    top_k: int = 5
+
+@app.post("/query")
+async def query_docs(request: QueryRequest):
+    return await generate_answer(question=request.question, top_k=request.top_k)
 
 @app.get("/health")
 async def health():
