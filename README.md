@@ -60,8 +60,3 @@ We implemented two chunking strategies:
 *   **RAGAS Answer Relevancy**: *Not yet run*
 *   **DeepEval CI Gate Thresholds**: Faithfulness (>=0.85), Answer Relevancy (>=0.80)
 
-## Resume Bullets
-*   Architected a production-ready Retrieval-Augmented Generation (RAG) system using FastAPI, PostgreSQL (`pgvector`), and OpenAI, indexing real-world technical documentation.
-*   Implemented and benchmarked structure-aware and fixed-size chunking strategies to optimize context precision and semantic boundaries for LLM generation.
-*   Engineered a CI/CD pipeline with strict LLM quality gates using DeepEval, automatically failing builds if answer faithfulness or relevancy degrades below 80-85% thresholds.
-*   Integrated OpenTelemetry observability into the RAG pipeline to ensure end-to-end tracing across retrieval and generation steps.
