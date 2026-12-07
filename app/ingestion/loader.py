@@ -1,6 +1,7 @@
 import os
 import subprocess
 from pathlib import Path
+
 from app.config import settings
 
 CORPUS_DIR = Path("/tmp/fastapi_docs") if os.name != 'nt' else Path(os.environ.get('TEMP', '/tmp')) / "fastapi_docs"

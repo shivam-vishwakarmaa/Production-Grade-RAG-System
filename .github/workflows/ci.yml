@@ -9,7 +9,7 @@ on:
 jobs:
   build_and_test:
     runs-on: ubuntu-latest
-    
+
     services:
       db:
         image: pgvector/pgvector:pg16
@@ -27,38 +27,48 @@ jobs:
 
     steps:
     - uses: actions/checkout@v3
-    
+
     - name: Set up Python
       uses: actions/setup-python@v4
       with:
         python-version: '3.11'
-        
+
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        
+
     - name: Initialize DB schema
       run: |
         export PGPASSWORD=postgres
         psql -h localhost -U postgres -d rag -f app/db/schema.sql
-        
-    - name: Run Unit Tests
-      run: pytest test/unit/
-      
-    - name: Run Integration Tests
-      run: pytest test/integration/
-      
-    - name: Run DeepEval Quality Gate
+
+    - name: Tier 1 - Run Unit Tests
+      run: pytest -m unit test/unit/
+
+    - name: Tier 2 - Run Integration Tests
+      run: pytest -m integration test/integration/
+
+    - name: Seed Corpus into pgvector
       env:
         LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
         OPENAI_API_KEY: ${{ secrets.LLM_API_KEY }}
+        OTEL_EXPORTER: none
       run: |
         if [ -z "$LLM_API_KEY" ]; then
           echo "ERROR: LLM_API_KEY secret is not set! Failing CI to prevent skipping the quality gate."
           exit 1
         fi
-        pytest test/eval/test_rag_regression.py
+        python -m app.ingestion.embed_and_store
 
-    - name: Build Docker Image
-      run: docker build -t rag-assistant:latest .
+    - name: Tier 3 - Run Semantic & Retrieval Regression Gate (>5% drop blocks PR)
+      env:
+        LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        OPENAI_API_KEY: ${{ secrets.LLM_API_KEY }}
+        OTEL_EXPORTER: none
+      run: pytest -m semantic test/semantic/
+
+    - name: Validate Compose Config and Build Docker Image
+      run: |
+        docker compose config -q
+        docker build -t rag-assistant:latest .

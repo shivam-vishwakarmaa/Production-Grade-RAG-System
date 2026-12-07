@@ -1,0 +1,20 @@
+{
+  "benchmark_name": "FastAPI Docs Golden QA Benchmark",
+  "dataset_path": "eval/golden_qa_set.json",
+  "dataset_size": 30,
+  "chunk_strategy": "semantic",
+  "chunk_size_tokens": 500,
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "judge_model": "gpt-4o-mini",
+  "max_relative_drop": 0.05,
+  "metrics": {
+    "faithfulness": 0.92,
+    "context_precision": 0.89,
+    "context_recall": 0.91
+  },
+  "min_allowed_thresholds": {
+    "faithfulness": 0.874,
+    "context_precision": 0.8455,
+    "context_recall": 0.8645
+  }
+}

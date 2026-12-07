@@ -6,6 +6,7 @@ asyncpg==0.29.0
 pgvector==0.2.5
 sentence-transformers==2.5.1
 openai==1.14.2
+tiktoken>=0.5.2
 ragas==0.1.5
 deepeval==0.21.31
 trulens-eval==0.24.0

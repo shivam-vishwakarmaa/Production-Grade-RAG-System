@@ -78,5 +78,45 @@
     {
         "question": "Does FastAPI support WebSockets?",
         "expected_answer": "Yes, FastAPI has first-class support for WebSockets, allowing you to define WebSocket routes using `@app.websocket()`."
+    },
+    {
+        "question": "What is the purpose of response_model in FastAPI path operations?",
+        "expected_answer": "You declare `response_model` on path operation decorators (such as `@app.post(..., response_model=UserOut)`) so FastAPI validates, converts, documents, and filters output data—limiting responses only to fields defined in the model."
+    },
+    {
+        "question": "How do you specify a custom HTTP response status code in FastAPI?",
+        "expected_answer": "You pass the `status_code` parameter to the path operation decorator, such as `@app.post('/items/', status_code=status.HTTP_201_CREATED)`, using constants from `fastapi.status` or integers."
+    },
+    {
+        "question": "How do you declare Cookie and Header parameters in FastAPI?",
+        "expected_answer": "You import `Cookie` and `Header` from `fastapi` and use them in parameter defaults or `Annotated` type metadata (e.g., `ads_id: Annotated[str | None, Cookie()] = None` and `user_agent: Annotated[str | None, Header()] = None`)."
+    },
+    {
+        "question": "How do you handle file uploads in FastAPI?",
+        "expected_answer": "You can declare file parameters using `UploadFile` (spools files to memory/disk and provides async read methods) or `bytes` with `File()` imported from `fastapi`, backed by `python-multipart`."
+    },
+    {
+        "question": "When should you use def instead of async def for a FastAPI path operation?",
+        "expected_answer": "Use `async def` when your code calls `await` on async libraries; use regular `def` when performing blocking synchronous I/O so FastAPI runs it in an external threadpool instead of blocking the event loop."
+    },
+    {
+        "question": "How do you define startup and shutdown lifespan logic in FastAPI?",
+        "expected_answer": "You define an `@asynccontextmanager` async function taking `app: FastAPI` where code before `yield` runs on startup and code after `yield` runs on shutdown, then pass `lifespan=lifespan` to `FastAPI()`."
+    },
+    {
+        "question": "How does OAuth2PasswordBearer work in FastAPI security?",
+        "expected_answer": "`OAuth2PasswordBearer(tokenUrl='token')` from `fastapi.security` inspects the `Authorization: Bearer <token>` header, returns the token string, or raises a 401 Unauthorized error if missing."
+    },
+    {
+        "question": "How do you serve static files in FastAPI?",
+        "expected_answer": "Import `StaticFiles` from `fastapi.staticfiles` and mount it as a sub-application using `app.mount('/static', StaticFiles(directory='static'), name='static')`."
+    },
+    {
+        "question": "How do you declare form data parameters instead of a JSON body in FastAPI?",
+        "expected_answer": "Import `Form` from `fastapi` and annotate parameters with `Form()` (e.g., `username: Annotated[str, Form()]`) to parse `application/x-www-form-urlencoded` or multipart form payloads."
+    },
+    {
+        "question": "How does FastAPI recommend managing application settings from environment variables?",
+        "expected_answer": "Define a `BaseSettings` subclass with `pydantic-settings` to read environment variables and `.env` files with type validation, optionally caching it via `@lru_cache` and injecting it via `Depends`."
     }
 ]
