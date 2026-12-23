@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build_and_test:
@@ -46,20 +47,61 @@ jobs:
     - name: Tier 1 - Run Unit Tests
       run: pytest -m unit test/unit/
 
+    - name: Seed Corpus into pgvector
+      env:
+        OTEL_EXPORTER: none
+      run: python -m app.ingestion.embed_and_store
+
     - name: Tier 2 - Run Integration Tests
       run: pytest -m integration test/integration/
 
+    - name: Validate Compose Config and Build Docker Image
+      run: |
+        docker compose config -q
+        docker build -t rag-assistant:latest .
+
+  semantic_gate:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    needs: build_and_test
+    runs-on: ubuntu-latest
+
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rag
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Initialize DB schema
+      run: |
+        export PGPASSWORD=postgres
+        psql -h localhost -U postgres -d rag -f app/db/schema.sql
+
     - name: Seed Corpus into pgvector
       env:
-        LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-        OPENAI_API_KEY: ${{ secrets.LLM_API_KEY }}
         OTEL_EXPORTER: none
-      run: |
-        if [ -z "$LLM_API_KEY" ]; then
-          echo "ERROR: LLM_API_KEY secret is not set! Failing CI to prevent skipping the quality gate."
-          exit 1
-        fi
-        python -m app.ingestion.embed_and_store
+      run: python -m app.ingestion.embed_and_store
 
     - name: Tier 3 - Run Semantic & Retrieval Regression Gate (>5% drop blocks PR)
       env:
@@ -68,9 +110,9 @@ jobs:
         LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
         LLM_MODEL: ${{ vars.LLM_MODEL }}
         OTEL_EXPORTER: none
-      run: pytest -m semantic test/semantic/
-
-    - name: Validate Compose Config and Build Docker Image
       run: |
-        docker compose config -q
-        docker build -t rag-assistant:latest .
+        if [ -z "$LLM_API_KEY" ]; then
+          echo "ERROR: LLM_API_KEY secret is not set! Failing PR gate."
+          exit 1
+        fi
+        pytest -m semantic test/semantic/
