@@ -1,16 +1,14 @@
 import json
-import os
 from pathlib import Path
 
 import pytest
 from datasets import Dataset
-from ragas import evaluate
 from ragas.metrics import context_precision, context_recall, faithfulness
 
-from app.config import settings
 from app.db.client import close_db_pool
 from app.generation.generator import generate_answer
 from eval.regression_gate import assert_no_regression, format_gate_report
+from eval.run_ragas import evaluate_with_configured_llm
 
 GOLDEN_QA_PATH = Path("eval/golden_qa_set.json")
 RESULTS_DIR = Path("eval/results")
@@ -30,9 +28,6 @@ async def test_rag_regression_gate():
     blocks PRs if faithfulness, context_precision, or context_recall drops > 5%
     relative to eval/results/baseline_metrics.json.
     """
-    if settings.llm_api_key:
-        os.environ.setdefault("OPENAI_API_KEY", settings.llm_api_key)
-
     golden_qa = load_golden_qa_set()
     assert len(golden_qa) == 30
 
@@ -58,7 +53,7 @@ async def test_rag_regression_gate():
         await close_db_pool()
 
     dataset = Dataset.from_dict(data)
-    eval_result = evaluate(
+    eval_result = evaluate_with_configured_llm(
         dataset,
         metrics=[faithfulness, context_precision, context_recall],
     )

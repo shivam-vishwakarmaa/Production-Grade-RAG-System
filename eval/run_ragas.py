@@ -27,10 +27,59 @@ CSV_PATH = RESULTS_DIR / "ragas_evaluation.csv"
 SUMMARY_PATH = RESULTS_DIR / "latest_metrics.json"
 
 
-async def run_ragas(update_baseline: bool = False) -> dict[str, float]:
-    if settings.llm_api_key:
-        os.environ.setdefault("OPENAI_API_KEY", settings.llm_api_key)
+def evaluate_with_configured_llm(dataset: Dataset, metrics: list):
+    """
+    Run RAGAS evaluate() against the configured OpenAI-compatible provider
+    (OpenAI, Groq, xAI Grok, or Gemini) using local BAAI/bge-small-en-v1.5
+    embeddings so providers without /v1/embeddings work cleanly.
+    """
+    api_key = settings.llm_api_key or os.environ.get("OPENAI_API_KEY", "")
+    if api_key:
+        os.environ.setdefault("OPENAI_API_KEY", api_key)
+    os.environ["OPENAI_BASE_URL"] = settings.llm_base_url
 
+    kwargs: dict = {}
+    try:
+        try:
+            from langchain_openai import ChatOpenAI
+        except ImportError:
+            from langchain_community.chat_models import ChatOpenAI
+        from langchain_community.embeddings import HuggingFaceEmbeddings
+        from ragas.embeddings import LangchainEmbeddingsWrapper
+        from ragas.llms import LangchainLLMWrapper
+
+        chat_llm = ChatOpenAI(
+            model=settings.llm_model,
+            api_key=api_key,
+            base_url=settings.llm_base_url,
+            temperature=0.0,
+        )
+        local_embeddings = HuggingFaceEmbeddings(model_name=settings.embedding_model)
+        kwargs["llm"] = LangchainLLMWrapper(chat_llm)
+        kwargs["embeddings"] = LangchainEmbeddingsWrapper(local_embeddings)
+    except ImportError:
+        pass
+
+    try:
+        from ragas.run_config import RunConfig
+
+        is_openai = "api.openai.com" in settings.llm_base_url
+        kwargs["run_config"] = RunConfig(
+            max_workers=8 if is_openai else 2,
+            max_retries=8,
+            max_wait=60,
+        )
+    except ImportError:
+        pass
+
+    try:
+        return evaluate(dataset, metrics=metrics, **kwargs)
+    except TypeError:
+        kwargs.pop("run_config", None)
+        return evaluate(dataset, metrics=metrics, **kwargs)
+
+
+async def run_ragas(update_baseline: bool = False) -> dict[str, float]:
     with open("eval/golden_qa_set.json", "r", encoding="utf-8") as f:
         golden_qa = json.load(f)
 
@@ -53,7 +102,7 @@ async def run_ragas(update_baseline: bool = False) -> dict[str, float]:
 
     dataset = Dataset.from_dict(data)
 
-    result = evaluate(
+    result = evaluate_with_configured_llm(
         dataset,
         metrics=[
             faithfulness,
